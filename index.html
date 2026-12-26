@@ -47,7 +47,20 @@ const setLang=l=>{lang=l;localStorage.lang=l;document.documentElement.lang=l;doc
 document.documentElement.dir=lang=='ar'?'rtl':'ltr';
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-let cfg;try{cfg=JSON.parse(localStorage.fbcfg)}catch{}
+
+/* ====== ضع إعدادات Firebase هنا مرة واحدة (استبدل القيم بين علامات الاقتباس) ====== */
+const FIREBASE_CONFIG={
+  apiKey:"PASTE_API_KEY",
+  authDomain:"PASTE_AUTH_DOMAIN",
+  projectId:"msg-ldm",
+  storageBucket:"PASTE_STORAGE_BUCKET",
+  messagingSenderId:"PASTE_SENDER_ID",
+  appId:"PASTE_APP_ID"
+};
+/* ================================================================================ */
+
+let cfg=(FIREBASE_CONFIG.apiKey&&!FIREBASE_CONFIG.apiKey.startsWith('PASTE'))?FIREBASE_CONFIG:null;
+if(!cfg){try{cfg=JSON.parse(localStorage.fbcfg)}catch{}}
 cfg?init():setup();
 function setup(){app.innerHTML=`<div class="center"><div class="card"><h2>💬 MSG-LDM</h2><p>${t('cfg')}</p><textarea id="c" rows="8" dir="ltr" placeholder='{"apiKey":"...","projectId":"..."}'></textarea><br><br><button class="btn" id="sv">${t('save')}</button></div></div>`;
 $('#sv').onclick=()=>{try{const m=$('#c').value.match(/\{[\s\S]*\}/)[0];const o=Function('return '+m)();if(!o.apiKey)throw 0;localStorage.fbcfg=JSON.stringify(o);location.reload()}catch{toast('JSON ✗')}}}
