@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#6C5CE7"><title>MSG-LDM</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--p:#6C5CE7;--g:#FFD166;--bg:#f4f3fb;--c:#fff;--tx:#1d1b2e;--mu:#7a7894;--me:#6C5CE7;--bd:#e4e2f2}
+:root[data-t=dark]{--bg:#12111c;--c:#1c1b2b;--tx:#eceaff;--mu:#9a98b8;--bd:#2c2a42}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{font-family:Tajawal,Inter,sans-serif;background:var(--bg);color:var(--tx)}
+#app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:auto;background:var(--bg)}
+header{background:var(--p);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px;font-weight:700}
+header .sp{flex:1}button{font:inherit;cursor:pointer}
+.ib{background:none;border:0;color:inherit;font-size:20px}
+main{flex:1;overflow:auto;padding:10px}
+nav{display:flex;background:var(--c);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:12px 4px;background:none;border:0;color:var(--mu);font-size:13px}nav .on{color:var(--p);font-weight:700}
+.row{display:flex;align-items:center;gap:10px;background:var(--c);border-radius:12px;padding:10px;margin-bottom:8px}
+.av{width:42px;height:42px;border-radius:50%;background:var(--g);color:#333;display:grid;place-items:center;font-weight:700;overflow:hidden;flex:none}.av img{width:100%;height:100%;object-fit:cover}
+.fl{flex:1;min-width:0}.fl small{color:var(--mu);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dot{width:9px;height:9px;border-radius:50%;background:#2ecc71;display:inline-block}
+.btn{background:var(--p);color:#fff;border:0;border-radius:10px;padding:10px 16px}.btn.g{background:var(--g);color:#333}.btn.o{background:none;border:1px solid var(--p);color:var(--p)}
+input[type=text],textarea{width:100%;padding:11px;border-radius:10px;border:1px solid var(--bd);background:var(--c);color:var(--tx);font:inherit}
+.card{background:var(--c);border-radius:14px;padding:16px;margin:10px 0}
+.msg{max-width:80%;padding:8px 12px;border-radius:14px;margin:4px 0;background:var(--c);word-wrap:break-word;white-space:pre-wrap}
+.msg.me{background:var(--me);color:#fff;margin-inline-start:auto}.msg b{font-size:12px;color:var(--g);display:block}.msg img{max-width:100%;border-radius:8px;display:block}.msg small{opacity:.6;font-size:11px}
+#msgs{display:flex;flex-direction:column}
+.bar{display:flex;gap:6px;padding:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom));background:var(--c)}
+.tg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.tg label{background:var(--bg);padding:5px 9px;border-radius:20px;font-size:13px;border:1px solid var(--bd)}
+#toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:20px;display:none;z-index:9}
+.center{min-height:100%;display:grid;place-items:center;padding:20px;text-align:center}.center>div{width:100%;max-width:380px}
+</style></head><body><div id="app"></div><div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-auth-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<script>
+const L={ar:{chats:'المحادثات',users:'الأشخاص',admin:'الإدارة',set:'الإعدادات',google:'الدخول بحساب Google',guest:'دخول سريع (زائر)',ph:'اكتب رسالة...',send:'إرسال',online:'متصل',none:'لا شيء هنا بعد',newg:'مجموعة جديدة',gname:'اسم المجموعة',create:'إنشاء',join:'انضمام برمز',code:'رمز الدعوة',lang:'اللغة',theme:'المظهر',out:'خروج',s_send:'كتابة',s_image:'صور',s_group:'مجموعات',ban:'حظر',adm:'مشرف',noperm:'ليست لديك صلاحية لهذا',banned:'حسابك محظور',bad:'رمز غير صحيح',cfg:'الصق إعدادات Firebase (firebaseConfig)',save:'حفظ',name:'اسمك',members:'الأعضاء',img:'صورة'},
+en:{chats:'Chats',users:'People',admin:'Admin',set:'Settings',google:'Sign in with Google',guest:'Quick guest login',ph:'Type a message...',send:'Send',online:'online',none:'Nothing here yet',newg:'New group',gname:'Group name',create:'Create',join:'Join by code',code:'Invite code',lang:'Language',theme:'Theme',out:'Sign out',s_send:'Write',s_image:'Images',s_group:'Groups',ban:'Ban',adm:'Admin',noperm:'You do not have permission',banned:'Your account is banned',bad:'Invalid code',cfg:'Paste your Firebase config',save:'Save',name:'Your name',members:'Members',img:'Image'},
+fr:{chats:'Discussions',users:'Personnes',admin:'Admin',set:'Réglages',google:'Connexion avec Google',guest:'Connexion invité',ph:'Écrire un message...',send:'Envoyer',online:'en ligne',none:'Rien pour le moment',newg:'Nouveau groupe',gname:'Nom du groupe',create:'Créer',join:'Rejoindre par code',code:"Code d'invitation",lang:'Langue',theme:'Thème',out:'Déconnexion',s_send:'Écrire',s_image:'Images',s_group:'Groupes',ban:'Bannir',adm:'Admin',noperm:"Vous n'avez pas la permission",banned:'Compte banni',bad:'Code invalide',cfg:'Collez la config Firebase',save:'Enregistrer',name:'Votre nom',members:'Membres',img:'Image'}};
+let lang=localStorage.lang||navigator.language.slice(0,2);if(!L[lang])lang='en';
+const t=k=>L[lang][k]||k,$=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';setTimeout(()=>e.style.display='none',2600)};
+const dark=()=>document.documentElement.dataset.t=localStorage.th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');dark();
+let auth,db,uid,me,tab='chats',chats=[],users=[],cur=null,unsubM,view='';
+const av=(u,n)=>`<div class="av">${u?`<img src="${esc(u)}">`:esc((n||'?')[0])}</div>`;
+const on=u=>u&&Date.now()-(u.lastSeen||0)<90000;
+const setLang=l=>{lang=l;localStorage.lang=l;document.documentElement.lang=l;document.documentElement.dir=l=='ar'?'rtl':'ltr';render()};
+document.documentElement.dir=lang=='ar'?'rtl':'ltr';
+
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let cfg;try{cfg=JSON.parse(localStorage.fbcfg)}catch{}
+cfg?init():setup();
+function setup(){app.innerHTML=`<div class="center"><div class="card"><h2>💬 MSG-LDM</h2><p>${t('cfg')}</p><textarea id="c" rows="8" dir="ltr" placeholder='{"apiKey":"...","projectId":"..."}'></textarea><br><br><button class="btn" id="sv">${t('save')}</button></div></div>`;
+$('#sv').onclick=()=>{try{const m=$('#c').value.match(/\{[\s\S]*\}/)[0];const o=Function('return '+m)();if(!o.apiKey)throw 0;localStorage.fbcfg=JSON.stringify(o);location.reload()}catch{toast('JSON ✗')}}}
+function init(){firebase.initializeApp(cfg);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(onAuth)}
+function login(){app.innerHTML=`<div class="center"><div><div style="font-size:64px">💬</div><h1>MSG-LDM</h1><button class="btn" style="width:100%;margin:6px 0" id="g">${t('google')}</button><button class="btn g" style="width:100%;margin:6px 0" id="a">${t('guest')}</button><div class="tg" style="justify-content:center">${['ar','en','fr'].map(l=>`<button class="btn o" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div></div></div>`;
+$('#g').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast(e.message));
+$('#a').onclick=()=>auth.signInAnonymously().catch(e=>toast(e.message))}
+async function onAuth(u){if(!u){uid=null;return login()}uid=u.uid;const r=db.collection('users').doc(uid);
+if(!(await r.get()).exists)await r.set({name:u.displayName||'User'+uid.slice(0,4),photo:u.photoURL||'',role:'user',perms:{send:true,image:true,group:true},banned:false,lastSeen:Date.now()});
+r.onSnapshot(s=>{me=s.data();render()});
+const beat=()=>r.update({lastSeen:Date.now()}).catch(()=>{});beat();setInterval(beat,60000);
+db.collection('chats').where('members','array-contains',uid).onSnapshot(s=>{chats=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.last?.at||b.at)-(a.last?.at||a.at));if(!cur)render()});
+db.collection('users').onSnapshot(s=>{users=s.docs.map(d=>({id:d.id,...d.data()}));if(!cur)render()})}
+const U=id=>users.find(u=>u.id==id)||{name:'?'};
+function render(){if(!me)return;if(me.banned){app.innerHTML=`<div class="center"><div><h2>🚫 ${t('banned')}</h2><button class="btn" onclick="auth.signOut()">${t('out')}</button></div></div>`;return}
+if(cur)return openChat(cur);
+const tabs=[['chats','💬',t('chats')],['users','👥',t('users')],...(me.role=='admin'?[['admin','🛡',t('admin')]]:[]),['set','⚙️',t('set')]];
+app.innerHTML=`<header>💬 MSG-LDM<span class="sp"></span></header><main id="mn"></main><nav>${tabs.map(x=>`<button class="${tab==x[0]?'on':''}" onclick="tab='${x[0]}';view='';render()">${x[1]}<br>${x[2]}</button>`).join('')}</nav>`;
+({chats:vChats,users:vUsers,admin:vAdmin,set:vSet})[tab]($('#mn'))}
+function vChats(m){if(view=='new')return vNew(m);
+m.innerHTML=`<div class="tg" style="margin:0 0 10px"><button class="btn" onclick="view='new';render()">➕ ${t('newg')}</button></div><div class="row"><input type="text" id="jc" placeholder="${t('code')}" maxlength="6" style="flex:1"><button class="btn g" id="jb">${t('join')}</button></div>`+
+(chats.length?chats.map(c=>{const o=c.type=='dm'?U(c.members.find(x=>x!=uid)):{name:c.name,photo:''};return`<div class="row" onclick="cur='${c.id}';render()">${av(o.photo,o.name)}<div class="fl"><b>${esc(o.name)}</b><small>${esc(c.last?.text||'')}</small></div></div>`}).join(''):`<p style="text-align:center;color:var(--mu)">${t('none')}</p>`);
+$('#jb').onclick=async()=>{const c=$('#jc').value.trim().toUpperCase();const s=await db.collection('codes').doc(c).get().catch(()=>null);if(!s||!s.exists)return toast(t('bad'));
+await db.collection('chats').doc(s.data().chatId).update({members:firebase.firestore.FieldValue.arrayUnion(uid)});cur=s.data().chatId;render()}}
+function vNew(m){if(!me.perms?.group){view='';toast(t('noperm'));return render()}
+m.innerHTML=`<div class="card"><input type="text" id="gn" placeholder="${t('gname')}"><div class="tg">${users.filter(u=>u.id!=uid).map(u=>`<label><input type="checkbox" value="${u.id}"> ${esc(u.name)}</label>`).join('')}</div><br><button class="btn" id="mk">${t('create')}</button> <button class="btn o" onclick="view='';render()">✕</button></div>`;
+$('#mk').onclick=async()=>{const n=$('#gn').value.trim();if(!n)return;const mem=[uid,...[...m.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value)];
+const code=Math.random().toString(36).slice(2,8).toUpperCase();const r=await db.collection('chats').add({type:'group',name:n,members:mem,code,createdBy:uid,at:Date.now()});
+await db.collection('codes').doc(code).set({chatId:r.id});view='';cur=r.id;render()}}
+function vUsers(m){m.innerHTML=users.filter(u=>u.id!=uid).map(u=>`<div class="row" onclick="dm('${u.id}')">${av(u.photo,u.name)}<div class="fl"><b>${esc(u.name)}</b><small>${on(u)?'<span class="dot"></span> '+t('online'):''}</small></div></div>`).join('')||`<p style="text-align:center;color:var(--mu)">${t('none')}</p>`}
+async function dm(o){const id=[uid,o].sort().join('_');const r=db.collection('chats').doc(id);if(!chats.find(c=>c.id==id))await r.set({type:'dm',members:[uid,o],at:Date.now()});cur=id;render()}
+function vAdmin(m){m.innerHTML=users.map(u=>{const p=u.perms||{};const cb=(k,l,v,path)=>`<label><input type="checkbox" ${v?'checked':''} onchange="db.collection('users').doc('${u.id}').update({'${path}':this.checked})"> ${l}</label>`;
+return`<div class="card">${esc(u.name)} <small style="color:var(--mu)">${u.role}</small><div class="tg">${cb(0,t('s_send'),p.send,'perms.send')}${cb(0,t('s_image'),p.image,'perms.image')}${cb(0,t('s_group'),p.group,'perms.group')}${u.id!=uid?cb(0,t('ban'),u.banned,'banned')+cb(0,t('adm'),u.role=='admin','role').replace("update({'role':this.checked})","update({role:this.checked?'admin':'user'})"):''}</div></div>`}).join('')}
+function vSet(m){m.innerHTML=`<div class="card"><b>${t('name')}</b><br><br><input type="text" id="nm" value="${esc(me.name)}"><br><br><button class="btn" id="sn">${t('save')}</button></div>
+<div class="card"><b>${t('lang')}</b><div class="tg">${['ar','en','fr'].map(l=>`<button class="btn ${l==lang?'':'o'}" onclick="setLang('${l}')">${l.toUpperCase()}</button>`).join('')}</div><br><b>${t('theme')}</b><div class="tg"><button class="btn o" onclick="localStorage.th=document.documentElement.dataset.t=='dark'?'light':'dark';dark()">🌙 / ☀️</button></div></div><button class="btn o" onclick="auth.signOut()">${t('out')}</button>`;
+$('#sn').onclick=()=>db.collection('users').doc(uid).update({name:$('#nm').value.trim()||me.name}).then(()=>toast('✓'))}
+function openChat(id){const c=chats.find(x=>x.id==id);if(!c){cur=null;return render()}const o=c.type=='dm'?U(c.members.find(x=>x!=uid)):{name:c.name};
+app.innerHTML=`<header><button class="ib" id="bk">➜</button>${av(o.photo,o.name)}<span>${esc(o.name)}${c.type=='group'?`<br><small style="font-weight:400">${t('code')}: ${c.code} · ${c.members.length} ${t('members')}</small>`:''}</span></header><main id="msgs"></main>
+<div class="bar"><button class="ib" id="im" style="color:var(--p)">🖼</button><input type="file" id="fi" accept="image/*" hidden><input type="text" id="tx" placeholder="${t('ph')}"><button class="btn" id="sd">${t('send')}</button></div>`;
+$('#bk').onclick=()=>{unsubM&&unsubM();cur=null;render()};
+const ref=db.collection('chats').doc(id);const post=async d=>{if(me.banned||!me.perms?.send)return toast(t('noperm'));const at=Date.now();
+await ref.collection('messages').add({from:uid,name:me.name,at,...d});ref.update({last:{text:d.img?'🖼':d.text,at}})};
+const send=()=>{const v=$('#tx').value.trim();if(!v)return;$('#tx').value='';post({text:v})};
+$('#sd').onclick=send;$('#tx').onkeydown=e=>{if(e.key=='Enter')send()};
+$('#im').onclick=()=>me.perms?.image?$('#fi').click():toast(t('noperm'));
+$('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,800/Math.max(i.width,i.height)),cv=document.createElement('canvas');cv.width=i.width*k;cv.height=i.height*k;cv.getContext('2d').drawImage(i,0,0,cv.width,cv.height);post({text:'',img:cv.toDataURL('image/webp',.6)})};i.src=URL.createObjectURL(f)};
+unsubM&&unsubM();unsubM=ref.collection('messages').orderBy('at').limitToLast(100).onSnapshot(s=>{const b=$('#msgs');if(!b)return;
+b.innerHTML=s.docs.map(d=>{const x=d.data(),mine=x.from==uid;return`<div class="msg ${mine?'me':''}">${!mine&&c.type=='group'?`<b>${esc(x.name)}</b>`:''}${x.img?`<img src="${x.img}">`:''}${esc(x.text)}<br><small>${new Date(x.at).toLocaleTimeString(lang,{timeStyle:'short'})}</small></div>`}).join('');b.scrollTop=b.scrollHeight})}
+</script></body></html>
